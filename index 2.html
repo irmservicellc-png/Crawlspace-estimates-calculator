@@ -1,0 +1,839 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>IRM Crawlspace Calculator</title>
+  <meta name="theme-color" content="#111827" />
+  <style>
+    :root {
+      --bg: #0b1220;
+      --panel: #121a2b;
+      --panel-2: #182338;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --line: #25324a;
+      --accent: #facc15;
+      --accent-2: #60a5fa;
+      --good: #22c55e;
+      --bad: #ef4444;
+      --shadow: 0 14px 34px rgba(0,0,0,.25);
+      --radius: 18px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: linear-gradient(180deg, #09101d 0%, #0b1220 100%);
+      color: var(--text);
+    }
+    .app {
+      max-width: 920px;
+      margin: 0 auto;
+      min-height: 100dvh;
+      padding: env(safe-area-inset-top) 14px calc(90px + env(safe-area-inset-bottom)) 14px;
+    }
+    .hero {
+      background: radial-gradient(circle at top right, rgba(250,204,21,.18), transparent 30%), linear-gradient(180deg, #121a2b 0%, #0d1525 100%);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      padding: 18px;
+      box-shadow: var(--shadow);
+      margin: 10px 0 14px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .logo {
+      width: 48px;
+      height: 48px;
+      border-radius: 14px;
+      display: grid;
+      place-items: center;
+      color: #111827;
+      background: linear-gradient(135deg, var(--accent), #fde68a);
+      font-weight: 900;
+      letter-spacing: .5px;
+    }
+    h1,h2,h3,p { margin: 0; }
+    h1 { font-size: 1.22rem; }
+    .sub { color: var(--muted); margin-top: 4px; font-size: .95rem; }
+
+    .summary-strip {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 10px;
+      margin-top: 14px;
+    }
+    .stat {
+      background: rgba(255,255,255,.03);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 12px;
+    }
+    .stat .label { color: var(--muted); font-size: .82rem; }
+    .stat .value { font-size: 1.15rem; font-weight: 800; margin-top: 4px; }
+
+    .grid {
+      display: grid;
+      gap: 14px;
+    }
+    @media (min-width: 760px) {
+      .grid.two { grid-template-columns: 1.1fr .9fr; }
+      .summary-strip { grid-template-columns: repeat(4, minmax(0,1fr)); }
+    }
+    .card {
+      background: linear-gradient(180deg, var(--panel) 0%, var(--panel-2) 100%);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow);
+    }
+    .card h2 { font-size: 1.05rem; margin-bottom: 12px; }
+    .small { color: var(--muted); font-size: .88rem; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0,1fr));
+      gap: 12px;
+    }
+    .field.full { grid-column: 1 / -1; }
+    .field label {
+      display: block;
+      color: var(--muted);
+      font-size: .82rem;
+      margin: 0 0 6px;
+    }
+    .field input, .field textarea, .field select {
+      width: 100%;
+      border-radius: 14px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      padding: 12px 13px;
+      font-size: 16px;
+      outline: none;
+    }
+    .field textarea { min-height: 92px; resize: vertical; }
+
+    .actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    button {
+      appearance: none;
+      border: 0;
+      border-radius: 14px;
+      padding: 12px 14px;
+      font-weight: 800;
+      font-size: .95rem;
+      cursor: pointer;
+    }
+    .primary { background: linear-gradient(135deg, var(--accent), #fde047); color: #111827; }
+    .secondary { background: #1e293b; color: var(--text); border: 1px solid #334155; }
+    .ghost { background: transparent; color: var(--text); border: 1px dashed #475569; }
+    .danger { background: #7f1d1d; color: #fff; }
+
+    .anchor-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .anchor-btn {
+      text-decoration: none;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      border-radius: 16px;
+      padding: 14px;
+      font-weight: 800;
+      display: block;
+      text-align: center;
+    }
+
+    details.category {
+      background: rgba(255,255,255,.025);
+      border: 1px solid var(--line);
+      border-radius: 16px;
+      padding: 10px 12px;
+      margin-bottom: 10px;
+    }
+    details > summary {
+      list-style: none;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-weight: 800;
+    }
+    details > summary::-webkit-details-marker { display: none; }
+    .pill {
+      display: inline-block;
+      min-width: 78px;
+      text-align: center;
+      font-size: .78rem;
+      color: #111827;
+      background: var(--accent);
+      border-radius: 999px;
+      padding: 4px 8px;
+      font-weight: 900;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: 1fr 86px 112px;
+      gap: 8px;
+      align-items: center;
+      padding: 10px 0;
+      border-top: 1px solid rgba(148,163,184,.15);
+    }
+    .item:first-of-type { margin-top: 10px; }
+    .item-name { font-weight: 700; }
+    .item-price { color: var(--muted); font-size: .9rem; margin-top: 2px; }
+    .qty {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      padding: 10px;
+      font-size: 16px;
+      text-align: center;
+    }
+    .add-btn { width: 100%; background: var(--accent-2); color: #08101d; }
+
+    .cart-line, .quote-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 12px 0;
+      border-top: 1px solid rgba(148,163,184,.15);
+    }
+    .cart-line:first-child, .quote-row:first-child { border-top: 0; padding-top: 0; }
+    .cart-meta { color: var(--muted); font-size: .86rem; margin-top: 4px; }
+    .cart-controls {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .mini-btn {
+      padding: 9px 12px;
+      border-radius: 12px;
+      background: #0f172a;
+      color: var(--text);
+      border: 1px solid #334155;
+      font-weight: 900;
+    }
+    .line-total { font-weight: 800; }
+
+    .addon-row {
+      display: grid;
+      grid-template-columns: 1.2fr .7fr .7fr auto;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+    .addon-row input {
+      width: 100%;
+      border-radius: 12px;
+      border: 1px solid #334155;
+      background: #0f172a;
+      color: var(--text);
+      padding: 11px;
+      font-size: 16px;
+    }
+
+    .totals-box {
+      background: rgba(250,204,21,.08);
+      border: 1px solid rgba(250,204,21,.22);
+      border-radius: 18px;
+      padding: 14px;
+    }
+    .grand {
+      font-size: 1.45rem;
+      font-weight: 900;
+      color: #fde68a;
+    }
+    .note { color: var(--muted); font-size: .86rem; margin-top: 8px; }
+
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 10px 12px calc(10px + env(safe-area-inset-bottom));
+      background: rgba(9,16,29,.88);
+      backdrop-filter: blur(12px);
+      border-top: 1px solid rgba(148,163,184,.16);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 8px;
+      z-index: 30;
+    }
+    .nav-btn {
+      text-decoration: none;
+      color: var(--text);
+      background: #101827;
+      border: 1px solid #243146;
+      border-radius: 14px;
+      padding: 11px 6px;
+      text-align: center;
+      font-size: .78rem;
+      font-weight: 800;
+    }
+    .nav-btn strong { display: block; font-size: .95rem; }
+
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: .76rem;
+      color: #dbeafe;
+      background: rgba(96,165,250,.14);
+      border: 1px solid rgba(96,165,250,.3);
+      padding: 6px 9px;
+      border-radius: 999px;
+      margin-right: 6px;
+      margin-top: 6px;
+    }
+    @media print {
+      .bottom-nav, .actions, .anchor-buttons, .hero .actions { display: none !important; }
+      body { background: white; color: black; }
+      .card, .hero { box-shadow: none; border: 1px solid #ddd; background: white; }
+      .app { max-width: none; padding-bottom: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="hero" id="top">
+      <div class="brand">
+        <div class="logo">IRM</div>
+        <div>
+          <h1>IRM Crawlspace Calculator</h1>
+          <p class="sub">App-style quote builder with automatic base pricing, supplier list, cart, add-ons, and printable summary.</p>
+        </div>
+      </div>
+
+      <div class="summary-strip">
+        <div class="stat"><div class="label">Core base</div><div class="value" id="heroBase">$0.00</div></div>
+        <div class="stat"><div class="label">Materials marked up</div><div class="value" id="heroMaterials">$0.00</div></div>
+        <div class="stat"><div class="label">Add-ons</div><div class="value" id="heroAddons">$0.00</div></div>
+        <div class="stat"><div class="label">Final quote</div><div class="value" id="heroTotal">$1,600.00</div></div>
+      </div>
+
+      <div class="actions">
+        <button class="primary" id="jumpSupplier">Materials / Supplier List</button>
+        <button class="secondary" id="saveBtn">Save Job</button>
+        <button class="secondary" id="loadBtn">Load Saved</button>
+        <button class="ghost" id="printBtn">Print / PDF</button>
+        <button class="danger" id="resetBtn">Reset</button>
+      </div>
+    </section>
+
+    <div class="grid two">
+      <section class="card" id="start">
+        <h2>Job setup</h2>
+        <div class="field-grid">
+          <div class="field"><label>Client</label><input id="clientName" placeholder="Client name" /></div>
+          <div class="field"><label>Job address</label><input id="jobAddress" placeholder="Address" /></div>
+          <div class="field"><label>Square footage</label><input id="sqft" type="number" min="0" step="1" placeholder="Ex: 1200" /></div>
+          <div class="field"><label>Miles</label><input id="miles" type="number" min="0" step="1" placeholder="Ex: 20" /></div>
+          <div class="field"><label>Pier quantity</label><input id="piers" type="number" min="0" step="1" placeholder="Ex: 12" /></div>
+          <div class="field"><label>Phone</label><input id="clientPhone" placeholder="Phone" /></div>
+          <div class="field full"><label>Scope / Notes</label><textarea id="scope" placeholder="Scope, moisture notes, RH, access notes, anything important..."></textarea></div>
+        </div>
+        <div class="anchor-buttons">
+          <a class="anchor-btn" href="#supplier">Go to supplier list</a>
+          <a class="anchor-btn" href="#addons">Go to add-ons</a>
+        </div>
+        <div class="small" style="margin-top:12px;">Automatic formula: <strong>(SQF × $3) + $600 base + (miles × $2) + $30 labor</strong>, then materials and add-ons stack on top. Minimum quote is <strong>$1,600</strong>.</div>
+      </section>
+
+      <aside class="card">
+        <h2>Live quote</h2>
+        <div class="quote-row"><span>SQF charge</span><strong id="qSqft">$0.00</strong></div>
+        <div class="quote-row"><span>Base fee</span><strong id="qBaseFee">$600.00</strong></div>
+        <div class="quote-row"><span>Travel</span><strong id="qTravel">$0.00</strong></div>
+        <div class="quote-row"><span>Labor markup</span><strong id="qLabor">$30.00</strong></div>
+        <div class="quote-row"><span>Materials raw</span><strong id="qRawMat">$0.00</strong></div>
+        <div class="quote-row"><span>Materials marked up</span><strong id="qMat">$0.00</strong></div>
+        <div class="quote-row"><span>Add-ons</span><strong id="qAddons">$0.00</strong></div>
+        <div class="quote-row"><span>Minimum applied</span><strong id="qMin">No</strong></div>
+        <div class="totals-box" style="margin-top:10px;">
+          <div class="small">Final quote</div>
+          <div class="grand" id="finalTotal">$1,600.00</div>
+          <div class="note">This updates automatically when you change SQF, miles, materials, or add-ons.</div>
+        </div>
+      </aside>
+    </div>
+
+    <section class="card" id="supplier" style="margin-top:14px;">
+      <h2>Supplier list</h2>
+      <p class="small">Tap a category, enter quantity, then press <strong>Add Total</strong>. It adds the item to your cart and updates the quote automatically.</p>
+      <div id="supplierWrap" style="margin-top:12px;"></div>
+    </section>
+
+    <section class="card" id="cart" style="margin-top:14px;">
+      <h2>Cart</h2>
+      <p class="small">Edit quantities here if needed. Raw and marked-up totals update automatically.</p>
+      <div id="cartList" style="margin-top:10px;"></div>
+      <div class="totals-box" style="margin-top:14px;">
+        <div class="quote-row"><span>Raw materials total</span><strong id="cartRaw">$0.00</strong></div>
+        <div class="quote-row"><span>Marked-up materials total</span><strong id="cartMarked">$0.00</strong></div>
+      </div>
+    </section>
+
+    <section class="card" id="addons" style="margin-top:14px;">
+      <h2>Add-ons</h2>
+      <p class="small">Use open pricing for items that vary by job.</p>
+      <div class="actions" style="margin: 0 0 12px;">
+        <button class="secondary" data-preset="dehum-small">Dehumidifier Small $2,000</button>
+        <button class="secondary" data-preset="dehum-mid">Dehumidifier Mid $3,000</button>
+        <button class="secondary" data-preset="dehum-large">Dehumidifier Large $4,000</button>
+        <button class="secondary" data-preset="encap-starter">Full Encapsulation Starter</button>
+      </div>
+      <div class="addon-row">
+        <input id="addonName" placeholder="Add-on name" />
+        <input id="addonQty" type="number" min="1" step="1" placeholder="Qty" value="1" />
+        <input id="addonRate" type="number" min="0" step="0.01" placeholder="Rate" />
+        <button class="primary" id="addAddonBtn">Add</button>
+      </div>
+      <div id="addonList" style="margin-top:12px;"></div>
+    </section>
+
+    <section class="card" id="summary" style="margin-top:14px; margin-bottom:18px;">
+      <h2>Summary</h2>
+      <div class="tag">Base fee: $600</div>
+      <div class="tag">SQF rate: $3</div>
+      <div class="tag">Travel: $2 / mile</div>
+      <div class="tag">Labor markup: $30</div>
+      <div class="tag">Material markup: 50%</div>
+      <div class="tag">Minimum: $1,600</div>
+      <div id="summaryText" class="small" style="margin-top:14px; white-space: pre-wrap;"></div>
+      <div class="actions">
+        <button class="primary" id="copySummaryBtn">Copy Quote Text</button>
+        <button class="secondary" id="emailSummaryBtn">Email Quote</button>
+      </div>
+    </section>
+  </div>
+
+  <nav class="bottom-nav">
+    <a class="nav-btn" href="#start"><strong>Start</strong>Setup</a>
+    <a class="nav-btn" href="#supplier"><strong>Supplier</strong>Materials</a>
+    <a class="nav-btn" href="#cart"><strong>Cart</strong>Totals</a>
+    <a class="nav-btn" href="#summary"><strong>Summary</strong>Quote</a>
+  </nav>
+
+  <script>
+    const SETTINGS = {
+      baseFee: 600,
+      sqftRate: 3,
+      travelRate: 2,
+      laborMarkup: 30,
+      materialMarkup: 0.5,
+      minQuote: 1600,
+    };
+
+    const supplierData = [
+      { category: 'Vapor Barriers', items: [
+        ['16 mil Vapor Barrier 12x100', 300],
+        ['12 mil Vapor Barrier 12x100', 250],
+        ['20 mil Vapor Barrier 12x85', 370],
+        ['20 mil Hybrid Barrier', 385],
+        ['Drain Mat 8x100', 300],
+        ['120 mil Liner', 330],
+      ]},
+      { category: 'Wall Liners', items: [
+        ['Wall Liner Roll', 200],
+        ['Foam Board Adhesive', 5],
+        ['Spray Adhesive', 8],
+      ]},
+      { category: 'Tapes & Adhesives', items: [
+        ['4 in Tape 9 mil', 20],
+        ['4 in Tape 7 mil', 15],
+        ['Black Tape', 13],
+        ['Wall Tape Roll', 54],
+        ['Magic Adhesive', 10],
+        ['Caulk', 3],
+        ['Staples Box', 7],
+        ['Zip Ties', 23],
+      ]},
+      { category: 'Vent Covers', items: [
+        ['Foam Vent Block', 3],
+        ['Recessed Vent Cover', 14],
+        ['Mesh Vent', 9],
+        ['Flex Vent Cover', 4],
+        ['Hard Vent Cover', 13],
+      ]},
+      { category: 'Doors & Access', items: [
+        ['Basic Crawl Door', 120],
+        ['Heavy Crawl Door', 146],
+        ['Door Frame Kit', 200],
+        ['Door Hardware Kit', 50],
+      ]},
+      { category: 'Dehumidifiers', items: [
+        ['Aprilaire E50', 950],
+        ['Aprilaire E70', 1045],
+        ['Aprilaire E80', 1175],
+        ['Aprilaire E100', 1279],
+        ['Aprilaire E130', 1968],
+        ['Compact 70', 1062],
+        ['Oasis 105', 1463],
+      ]},
+      { category: 'Drainage', items: [
+        ['Strip Drain', 200],
+        ['Perforated Pipe', 95],
+        ['Solid Pipe', 90],
+        ['Rock / Gravel Bag', 5],
+      ]},
+      { category: 'Sump Systems', items: [
+        ['Sump Pump', 220],
+        ['Sump Basin', 95],
+        ['Check Valve', 18],
+        ['Discharge Kit', 65],
+      ]},
+      { category: 'Mold / Cleaners', items: [
+        ['Cleaner', 30],
+        ['Disinfectant', 40],
+        ['Sealer', 250],
+        ['Advanced Sealer', 330],
+      ]},
+      { category: 'PPE', items: [
+        ['Protective Suit', 8],
+        ['Premium Suit', 100],
+        ['Gloves', 5],
+        ['Mask', 30],
+        ['Filter Set', 23],
+      ]},
+      { category: 'Insulation', items: [
+        ['Batt Insulation Bundle', 85],
+        ['Fasteners / Supports Pack', 18],
+      ]},
+      { category: 'Jack Supports', items: [
+        ['Adjustable Jack', 95],
+        ['Support Plate', 22],
+      ]},
+      { category: 'Spray Foam / Tools', items: [
+        ['Spray Foam Can', 14],
+        ['Foam Gun', 45],
+        ['Utility Blade Pack', 12],
+      ]},
+    ];
+
+    const state = {
+      cart: [],
+      addons: [],
+    };
+
+    const $ = sel => document.querySelector(sel);
+    const $$ = sel => Array.from(document.querySelectorAll(sel));
+    const money = n => `$${(Number(n) || 0).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2})}`;
+    const num = v => Number(v || 0);
+    const esc = s => String(s).replace(/[&<>\"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+
+    function renderSupplierList() {
+      const wrap = $('#supplierWrap');
+      wrap.innerHTML = supplierData.map((cat, i) => `
+        <details class="category" ${i < 2 ? 'open' : ''}>
+          <summary><span>${esc(cat.category)}</span><span class="pill">${cat.items.length} items</span></summary>
+          ${cat.items.map((item, j) => `
+            <div class="item">
+              <div>
+                <div class="item-name">${esc(item[0])}</div>
+                <div class="item-price">Supplier cost: ${money(item[1])}</div>
+              </div>
+              <input class="qty js-qty" type="number" min="1" step="1" value="1" data-cat="${i}" data-item="${j}" />
+              <button class="add-btn js-add" data-cat="${i}" data-item="${j}">Add Total</button>
+            </div>
+          `).join('')}
+        </details>
+      `).join('');
+
+      $$('.js-add').forEach(btn => btn.addEventListener('click', () => {
+        const catIdx = Number(btn.dataset.cat);
+        const itemIdx = Number(btn.dataset.item);
+        const qtyInput = document.querySelector(`.js-qty[data-cat="${catIdx}"][data-item="${itemIdx}"]`);
+        const qty = Math.max(1, parseInt(qtyInput.value || '1', 10));
+        const [name, unitCost] = supplierData[catIdx].items[itemIdx];
+        addToCart(name, unitCost, qty);
+        qtyInput.value = 1;
+        location.hash = '#cart';
+      }));
+    }
+
+    function addToCart(name, unitCost, qty=1) {
+      const existing = state.cart.find(x => x.name === name && x.unitCost === unitCost);
+      if (existing) existing.qty += qty;
+      else state.cart.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()), name, unitCost, qty });
+      renderCart();
+      updateAll();
+    }
+
+    function changeCartQty(id, delta) {
+      const item = state.cart.find(x => x.id === id);
+      if (!item) return;
+      item.qty += delta;
+      if (item.qty <= 0) state.cart = state.cart.filter(x => x.id !== id);
+      renderCart();
+      updateAll();
+    }
+
+    function setCartQty(id, qty) {
+      const item = state.cart.find(x => x.id === id);
+      if (!item) return;
+      item.qty = Math.max(1, parseInt(qty || '1', 10));
+      renderCart();
+      updateAll();
+    }
+
+    function removeCart(id) {
+      state.cart = state.cart.filter(x => x.id !== id);
+      renderCart();
+      updateAll();
+    }
+
+    function renderCart() {
+      const list = $('#cartList');
+      if (!state.cart.length) {
+        list.innerHTML = `<div class="small">No supplier items added yet.</div>`;
+      } else {
+        list.innerHTML = state.cart.map(item => {
+          const raw = item.unitCost * item.qty;
+          const marked = raw * (1 + SETTINGS.materialMarkup);
+          return `
+            <div class="cart-line">
+              <div>
+                <div><strong>${esc(item.name)}</strong></div>
+                <div class="cart-meta">Unit: ${money(item.unitCost)} · Raw: ${money(raw)} · Marked: ${money(marked)}</div>
+              </div>
+              <div class="cart-controls">
+                <button class="mini-btn" data-act="minus" data-id="${item.id}">−</button>
+                <input class="qty js-cart-qty" type="number" min="1" step="1" value="${item.qty}" data-id="${item.id}" style="width:72px;" />
+                <button class="mini-btn" data-act="plus" data-id="${item.id}">+</button>
+                <div class="line-total">${money(marked)}</div>
+                <button class="mini-btn" data-act="remove" data-id="${item.id}">Remove</button>
+              </div>
+            </div>
+          `;
+        }).join('');
+      }
+
+      $$('[data-act="minus"]').forEach(b => b.onclick = () => changeCartQty(b.dataset.id, -1));
+      $$('[data-act="plus"]').forEach(b => b.onclick = () => changeCartQty(b.dataset.id, 1));
+      $$('[data-act="remove"]').forEach(b => b.onclick = () => removeCart(b.dataset.id));
+      $$('.js-cart-qty').forEach(inp => inp.onchange = () => setCartQty(inp.dataset.id, inp.value));
+    }
+
+    function addAddon(name, qty, rate) {
+      if (!name || !rate) return;
+      state.addons.push({ id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()+Math.random()), name, qty: Math.max(1, qty), rate: Math.max(0, rate) });
+      renderAddons();
+      updateAll();
+    }
+
+    function renderAddons() {
+      const list = $('#addonList');
+      if (!state.addons.length) {
+        list.innerHTML = '<div class="small">No add-ons yet.</div>';
+        return;
+      }
+      list.innerHTML = state.addons.map(a => `
+        <div class="cart-line">
+          <div>
+            <div><strong>${esc(a.name)}</strong></div>
+            <div class="cart-meta">${a.qty} × ${money(a.rate)}</div>
+          </div>
+          <div class="cart-controls">
+            <div class="line-total">${money(a.qty * a.rate)}</div>
+            <button class="mini-btn" data-addon-remove="${a.id}">Remove</button>
+          </div>
+        </div>
+      `).join('');
+      $$('[data-addon-remove]').forEach(b => b.onclick = () => {
+        state.addons = state.addons.filter(x => x.id !== b.dataset.addonRemove);
+        renderAddons();
+        updateAll();
+      });
+    }
+
+    function totals() {
+      const sqft = num($('#sqft').value);
+      const miles = num($('#miles').value);
+      const sqftCharge = sqft * SETTINGS.sqftRate;
+      const travel = miles * SETTINGS.travelRate;
+      const coreBase = sqftCharge + SETTINGS.baseFee + travel + SETTINGS.laborMarkup;
+      const rawMaterials = state.cart.reduce((s, x) => s + x.unitCost * x.qty, 0);
+      const materialsMarked = rawMaterials * (1 + SETTINGS.materialMarkup);
+      const addons = state.addons.reduce((s, x) => s + x.qty * x.rate, 0);
+      const preMin = coreBase + materialsMarked + addons;
+      const final = Math.max(SETTINGS.minQuote, preMin);
+      return { sqftCharge, travel, coreBase, rawMaterials, materialsMarked, addons, preMin, final, minApplied: final > preMin };
+    }
+
+    function buildSummaryText(t) {
+      const lines = [];
+      const client = $('#clientName').value.trim();
+      const address = $('#jobAddress').value.trim();
+      const phone = $('#clientPhone').value.trim();
+      const sqft = $('#sqft').value || '0';
+      const miles = $('#miles').value || '0';
+      const piers = $('#piers').value || '0';
+      const scope = $('#scope').value.trim();
+
+      lines.push(`IRM Services Crawlspace Quote`);
+      if (client) lines.push(`Client: ${client}`);
+      if (phone) lines.push(`Phone: ${phone}`);
+      if (address) lines.push(`Address: ${address}`);
+      lines.push(`SQF: ${sqft}`);
+      lines.push(`Miles: ${miles}`);
+      lines.push(`Piers: ${piers}`);
+      if (scope) lines.push(`Scope: ${scope}`);
+      lines.push('');
+      lines.push(`Core base: ${money(t.coreBase)}`);
+      lines.push(`Materials marked up: ${money(t.materialsMarked)}`);
+      lines.push(`Add-ons: ${money(t.addons)}`);
+      if (t.minApplied) lines.push(`Minimum applied to reach: ${money(SETTINGS.minQuote)}`);
+      lines.push(`Final quote: ${money(t.final)}`);
+      lines.push('');
+      if (state.cart.length) {
+        lines.push('Supplier items:');
+        state.cart.forEach(item => lines.push(`- ${item.name} × ${item.qty} = ${money(item.unitCost * item.qty * (1 + SETTINGS.materialMarkup))}`));
+      }
+      if (state.addons.length) {
+        lines.push('');
+        lines.push('Add-ons:');
+        state.addons.forEach(a => lines.push(`- ${a.name}: ${a.qty} × ${money(a.rate)} = ${money(a.qty * a.rate)}`));
+      }
+      return lines.join('\n');
+    }
+
+    function updateAll() {
+      const t = totals();
+      $('#qSqft').textContent = money(t.sqftCharge);
+      $('#qBaseFee').textContent = money(SETTINGS.baseFee);
+      $('#qTravel').textContent = money(t.travel);
+      $('#qLabor').textContent = money(SETTINGS.laborMarkup);
+      $('#qRawMat').textContent = money(t.rawMaterials);
+      $('#qMat').textContent = money(t.materialsMarked);
+      $('#qAddons').textContent = money(t.addons);
+      $('#qMin').textContent = t.minApplied ? 'Yes' : 'No';
+      $('#finalTotal').textContent = money(t.final);
+      $('#heroBase').textContent = money(t.coreBase);
+      $('#heroMaterials').textContent = money(t.materialsMarked);
+      $('#heroAddons').textContent = money(t.addons);
+      $('#heroTotal').textContent = money(t.final);
+      $('#cartRaw').textContent = money(t.rawMaterials);
+      $('#cartMarked').textContent = money(t.materialsMarked);
+      $('#summaryText').textContent = buildSummaryText(t);
+      persist(false);
+    }
+
+    function persist(showToast=true) {
+      const payload = {
+        fields: {
+          clientName: $('#clientName').value,
+          jobAddress: $('#jobAddress').value,
+          sqft: $('#sqft').value,
+          miles: $('#miles').value,
+          piers: $('#piers').value,
+          clientPhone: $('#clientPhone').value,
+          scope: $('#scope').value,
+        },
+        state,
+      };
+      localStorage.setItem('irm-calc-save', JSON.stringify(payload));
+      if (showToast) alert('Job saved on this device.');
+    }
+
+    function loadSaved(showToast=true) {
+      const raw = localStorage.getItem('irm-calc-save');
+      if (!raw) {
+        if (showToast) alert('No saved job found on this device.');
+        return;
+      }
+      const payload = JSON.parse(raw);
+      Object.entries(payload.fields || {}).forEach(([k,v]) => { const el = document.getElementById(k); if (el) el.value = v; });
+      state.cart = payload.state?.cart || [];
+      state.addons = payload.state?.addons || [];
+      renderCart();
+      renderAddons();
+      updateAll();
+      if (showToast) alert('Saved job loaded.');
+    }
+
+    function resetAll() {
+      ['clientName','jobAddress','sqft','miles','piers','clientPhone','scope'].forEach(id => document.getElementById(id).value = '');
+      state.cart = [];
+      state.addons = [];
+      renderCart();
+      renderAddons();
+      updateAll();
+      localStorage.removeItem('irm-calc-save');
+    }
+
+    function initEvents() {
+      ['clientName','jobAddress','sqft','miles','piers','clientPhone','scope'].forEach(id => {
+        document.getElementById(id).addEventListener('input', updateAll);
+      });
+
+      $('#jumpSupplier').onclick = () => location.hash = '#supplier';
+      $('#saveBtn').onclick = () => persist(true);
+      $('#loadBtn').onclick = () => loadSaved(true);
+      $('#printBtn').onclick = () => window.print();
+      $('#resetBtn').onclick = () => { if (confirm('Reset this quote?')) resetAll(); };
+
+      $('#addAddonBtn').onclick = () => {
+        addAddon($('#addonName').value.trim(), num($('#addonQty').value || 1), num($('#addonRate').value || 0));
+        $('#addonName').value = '';
+        $('#addonQty').value = 1;
+        $('#addonRate').value = '';
+      };
+
+      $$('[data-preset]').forEach(btn => btn.onclick = () => {
+        const p = btn.dataset.preset;
+        if (p === 'dehum-small') addAddon('Dehumidifier Small Installed', 1, 2000);
+        if (p === 'dehum-mid') addAddon('Dehumidifier Mid Installed', 1, 3000);
+        if (p === 'dehum-large') addAddon('Dehumidifier Large Installed', 1, 4000);
+        if (p === 'encap-starter') {
+          addToCart('16 mil Vapor Barrier 12x100', 300, 2);
+          addToCart('4 in Tape 9 mil', 20, 3);
+          addToCart('Wall Tape Roll', 54, 1);
+          addAddon('Encapsulation Labor / Setup', 1, 450);
+          location.hash = '#cart';
+        }
+      });
+
+      $('#copySummaryBtn').onclick = async () => {
+        try {
+          await navigator.clipboard.writeText($('#summaryText').textContent);
+          alert('Quote text copied.');
+        } catch {
+          alert('Copy was blocked. Use Print / PDF or Email Quote.');
+        }
+      };
+
+      $('#emailSummaryBtn').onclick = () => {
+        const subject = encodeURIComponent('IRM Crawlspace Quote');
+        const body = encodeURIComponent($('#summaryText').textContent);
+        location.href = `mailto:?subject=${subject}&body=${body}`;
+      };
+    }
+
+    renderSupplierList();
+    renderCart();
+    renderAddons();
+    initEvents();
+    loadSaved(false);
+    updateAll();
+  </script>
+</body>
+</html>
